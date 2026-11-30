@@ -5,22 +5,6 @@ interface AlignmentViewerProps {
   data: AnalysisResponse;
 }
 
-function legacyCopy(text: string): boolean {
-  const prevFocus = document.activeElement as HTMLElement | null;
-  const field = document.createElement("textarea");
-  field.value = text;
-  field.setAttribute("readonly", "");
-  field.style.cssText = "position:fixed;inset-block-start:0;opacity:0";
-  document.body.append(field);
-  field.select();
-  try {
-    return document.execCommand("copy");
-  } finally {
-    field.remove();
-    prevFocus?.focus({ preventScroll: true });
-  }
-}
-
 function projectThreeWayAlignment(
   preRef: string,
   preQ: string,
@@ -65,6 +49,35 @@ function projectThreeWayAlignment(
   return { ref: outRef.join(""), orig: outOrig.join(""), fixed: outFixed.join("") };
 }
 
+function renderDiffSegments(
+  line: string,
+  refLine: string,
+  diffClass: string,
+  blockOffset: number,
+  trackName: string
+) {
+  const segments: { start: number; text: string; isDiff: boolean }[] = [];
+  for (let pos = 0; pos < line.length; pos += 1) {
+    const isDiff = line[pos] !== refLine[pos];
+    const last = segments[segments.length - 1];
+    if (last && last.isDiff === isDiff) {
+      last.text += line[pos];
+    } else {
+      segments.push({ start: pos, text: line[pos], isDiff });
+    }
+  }
+  return segments.map((seg) => {
+    const segKey = `${trackName}-${blockOffset + seg.start}`;
+    return seg.isDiff ? (
+      <span key={segKey} className={diffClass}>
+        {seg.text}
+      </span>
+    ) : (
+      <span key={segKey}>{seg.text}</span>
+    );
+  });
+}
+
 export function AlignmentViewer({ data }: AlignmentViewerProps) {
   const [copyMsg, setCopyMsg] = useState<string>("");
   const lastMsgRef = useRef<string>("");
@@ -80,11 +93,12 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
     window.clearTimeout(timerRef.current);
     let msg = "Copied";
     try {
+      if (!navigator.clipboard?.writeText) {
+        throw new Error("Clipboard unavailable");
+      }
       await navigator.clipboard.writeText(data.fixed_sequence);
     } catch {
-      if (!legacyCopy(data.fixed_sequence)) {
-        msg = "Copy failed";
-      }
+      msg = "Copy failed";
     }
     if (msg === lastMsgRef.current) {
       msg = `${msg}\u00A0`;
@@ -137,7 +151,9 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
       )}
 
       <div className="copy-bar">
-        <h3 style={{ margin: 0 }}>Repaired DNA Sequence ({data.fixed_sequence.length} bp)</h3>
+        <h3 id="repaired-seq-heading" style={{ margin: 0 }}>
+          Repaired DNA Sequence ({data.fixed_sequence.length} bp)
+        </h3>
         <span className="copy-wrap">
           <button type="button" className="btn" onClick={handleCopyFixed}>
             Copy Fixed DNA
@@ -147,59 +163,64 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
           </span>
         </span>
       </div>
-      <pre className="seq-box seq-wrap" tabIndex={0} style={{ marginBlockEnd: "1.1rem" }}>
-        {data.fixed_sequence}
-      </pre>
+      <div
+        tabIndex={0}
+        role="region"
+        aria-labelledby="repaired-seq-heading"
+        style={{ marginBlockEnd: "1.1rem" }}
+      >
+        <pre className="seq-box seq-wrap">{data.fixed_sequence}</pre>
+      </div>
 
       {blocks.length > 0 && (
         <div>
-          <h3>Pairwise Alignment Diff (Ref vs Original vs Fixed)</h3>
-          <pre className="seq-box" tabIndex={0}>
-            {blocks.map((blk) => {
-              const matchLine = Array.from(blk.ref)
-                .map((rc, idx) => {
-                  const qc = blk.orig[idx];
-                  if (rc === qc && rc !== "-") return "|";
-                  if (rc === "-" || qc === "-") return " ";
-                  return "*";
-                })
-                .join("");
+          <h3 id="pairwise-diff-heading">
+            Pairwise Alignment Diff (Ref vs Original vs Fixed)
+          </h3>
+          <div tabIndex={0} role="region" aria-labelledby="pairwise-diff-heading">
+            <pre className="seq-box">
+              {blocks.map((blk) => {
+                const matchLine = Array.from(blk.ref)
+                  .map((rc, idx) => {
+                    const qc = blk.orig[idx];
+                    if (rc === qc && rc !== "-") return "|";
+                    if (rc === "-" || qc === "-") return " ";
+                    return "*";
+                  })
+                  .join("");
 
-              return (
-                <div key={blk.start} style={{ marginBlockEnd: "0.75rem" }}>
-                  <div>{`Pos ${blk.start + 1}..${blk.start + blk.ref.length}`}</div>
-                  <div>{`Ref  : ${blk.ref}`}</div>
-                  <div>{`Match: ${matchLine}`}</div>
-                  <div>
-                    {"Orig : "}
-                    {Array.from(blk.orig).map((qc, idx) =>
-                      qc === blk.ref[idx] ? (
-                        <span key={idx}>{qc}</span>
-                      ) : (
-                        <span key={idx} className="base-diff">
-                          {qc}
-                        </span>
-                      )
-                    )}
-                  </div>
-                  {blk.fixed && (
+                return (
+                  <div key={blk.start} style={{ marginBlockEnd: "0.75rem" }}>
+                    <div>{`Pos ${blk.start + 1}..${blk.start + blk.ref.length}`}</div>
+                    <div>{`Ref  : ${blk.ref}`}</div>
+                    <div>{`Match: ${matchLine}`}</div>
                     <div>
-                      {"Fixed: "}
-                      {Array.from(blk.fixed).map((fqc, idx) =>
-                        fqc === blk.ref[idx] ? (
-                          <span key={idx}>{fqc}</span>
-                        ) : (
-                          <span key={idx} className="base-fix">
-                            {fqc}
-                          </span>
-                        )
+                      {"Orig : "}
+                      {renderDiffSegments(
+                        blk.orig,
+                        blk.ref,
+                        "base-diff",
+                        blk.start,
+                        "orig"
                       )}
                     </div>
-                  )}
-                </div>
-              );
-            })}
-          </pre>
+                    {blk.fixed && (
+                      <div>
+                        {"Fixed: "}
+                        {renderDiffSegments(
+                          blk.fixed,
+                          blk.ref,
+                          "base-fix",
+                          blk.start,
+                          "fixed"
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+            </pre>
+          </div>
         </div>
       )}
     </div>
