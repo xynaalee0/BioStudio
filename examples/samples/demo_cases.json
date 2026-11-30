@@ -1,0 +1,34 @@
+{
+  "cases": [
+    {
+      "id": "tp53_hotspot_and_qc",
+      "title": "TP53 Coding Fragment — Adapter, Ambiguous Bases & Nonsense/Missense Repair",
+      "description": "Simulates an amplicon read containing a 5' Illumina adapter, RNA 'U' base error, ambiguous 'N' call, a premature nonsense codon (CAG->TAG), and a radical missense variant (GAG->GGG).",
+      "reference_id": "TP53_WT_Fragment",
+      "reference": ">TP53_WT_Fragment Human TP53 Exon Fragment\nATGGAGGAGCCGCAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGACGATATTGAACAATGGTTCACTGAAGACCCAGGTCCAGATGAAGCTCCCAGAATGCCAGAGGCTGCTCCCTGA",
+      "sample": ">TP53_Sample_Amplicon\nAGATCGGAAGAGCATGGAGGAGCCGTAGTCAGATCCTAGCGTCGAGCCCCCTCTGAGTCAGGAAACATTTTCAGACCTATGGAAACTACTTCCTGAAAACAACGTTCTGTCCCCCTTGCCGTCCCAAGCAATGGATGATTTGATGCTGTCCCCGGACGGTAGUGAACAATGGTTCACTGAAGACCNAGGTCCAGATGAAGCTCCCAGAATGCCAGAGGCTGCTCCCTGA",
+      "cds_start": 1,
+      "modes": ["qc_clean", "revert_variants", "crispr_design"]
+    },
+    {
+      "id": "hbb_sickle_cell_snv",
+      "title": "HBB Beta-Globin — Sickle Cell SNV (Glu7Val) & FASTQ Low-Q Tail",
+      "description": "FASTQ read of human HBB exon 1 carrying the classic Sickle Cell GAG->GTG substitution, a synonymous codon change, and a low-quality 3' sequencing tail.",
+      "reference_id": "HBB_WT_Exon1",
+      "reference": ">HBB_WT_Exon1 Human Hemoglobin Subunit Beta CDS\nATGGTGCATCTGACTCCTGAGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCTGA",
+      "sample": "@HBB_Sickle_FASTQ_Read Illumina_150bp\nATGGTGCATCTGACTCCTGTGGAGAAGTCTGCCGTTACTGCCCTGTGGGGCAAGGTGAACGTGGATGAAGTTGGTGGTGAGGCCCTGGGCTGAGGG\n+\nIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIIII###",
+      "cds_start": 1,
+      "modes": ["qc_clean", "revert_variants", "crispr_design"]
+    },
+    {
+      "id": "cftr_frameshift_indel",
+      "title": "CFTR Motif — Frameshift Deletion & In-Frame Delta Restoration",
+      "description": "CFTR-inspired coding construct carrying both a 1-bp frameshift deletion and a 3-bp in-frame CTT deletion disrupting translation and ORF integrity.",
+      "reference_id": "CFTR_WT_Region",
+      "reference": ">CFTR_WT_Region Synthetic CFTR-motif CDS\nATGGAGAATATTATCTTTGGTGTTTCCTATGATGAATATAGATACAGAAGCGTCATCAAAGCATGCCAACTAGAAGAGGACATCTCCAAGTTTGCAGAGAAAGACAATTGA",
+      "sample": ">CFTR_Mutant_Sample\nATGGAGAATATTATGGTGTTTCCTATGATGAATATAGATACAGAAGCGTCATCAAAGCATGCCACTAGAAGAGGACATCTCCAAGTTTGCAGAGAAAGACAATTGA",
+      "cds_start": 1,
+      "modes": ["qc_clean", "revert_variants", "crispr_design"]
+    }
+  ]
+}
