@@ -82,3 +82,18 @@ def test_fastq_export_matches_sequence_and_quality_length() -> None:
     assert len(lines) == 4
     assert lines[0] == "@r1"
     assert len(lines[1]) == len(lines[3])
+
+
+def test_html_report_keeps_fixed_alignment_aligned_after_adapter_trim() -> None:
+    ref = "ATGGCTGTGCAGTGA"
+    sample = ">adapter_trimmed\nAGATCGGAAGAGC" + ref + "\n"
+    report = run_pipeline(
+        sample_text=sample,
+        reference_text=ref,
+        modes=[FixMode.QC_CLEAN, FixMode.REVERT_VARIANTS],
+        cds_start=1,
+    )
+    html = render_html_report(report)
+
+    assert "Ref  : -------------ATGGCTGTGCAGTGA" in html
+    assert "Fixed: -------------ATGGCTGTGCAGTGA" in html

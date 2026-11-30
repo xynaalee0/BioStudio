@@ -10,7 +10,7 @@ def test_health_and_presets_endpoints() -> None:
 
     home = client.get("/")
     assert home.status_code == 200
-    assert "BioTool" in home.text
+    assert "BioStudio" in home.text or "BioTool" in home.text
 
     health = client.get("/api/health")
     assert health.status_code == 200

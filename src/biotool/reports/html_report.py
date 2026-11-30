@@ -366,6 +366,52 @@ def _render_crispr_section(report: AnalysisReport) -> str:
     )
 
 
+def _project_three_way_alignment(
+    pre_ref: str,
+    pre_q: str,
+    post_ref: str,
+    post_q: str,
+) -> tuple[str, str, str]:
+    """Align pre-fix and post-fix pairwise alignments onto one shared column grid."""
+    out_ref: list[str] = []
+    out_orig: list[str] = []
+    out_fixed: list[str] = []
+    i_pre = 0
+    i_post = 0
+    n_pre = len(pre_ref)
+    n_post = len(post_ref)
+
+    while i_pre < n_pre or i_post < n_post:
+        if i_post < n_post and post_ref[i_post] == "-":
+            out_ref.append("-")
+            out_orig.append("-")
+            out_fixed.append(post_q[i_post])
+            i_post += 1
+        elif i_pre < n_pre and pre_ref[i_pre] == "-":
+            out_ref.append("-")
+            out_orig.append(pre_q[i_pre])
+            out_fixed.append("-")
+            i_pre += 1
+        elif i_pre < n_pre and i_post < n_post:
+            out_ref.append(pre_ref[i_pre])
+            out_orig.append(pre_q[i_pre])
+            out_fixed.append(post_q[i_post])
+            i_pre += 1
+            i_post += 1
+        elif i_pre < n_pre:
+            out_ref.append(pre_ref[i_pre])
+            out_orig.append(pre_q[i_pre])
+            out_fixed.append("-")
+            i_pre += 1
+        else:
+            out_ref.append(post_ref[i_post])
+            out_orig.append("-")
+            out_fixed.append(post_q[i_post])
+            i_post += 1
+
+    return "".join(out_ref), "".join(out_orig), "".join(out_fixed)
+
+
 def _render_alignment_block(report: AnalysisReport) -> str:
     if not report.reference_sequence or not report.alignment:
         seq = html.escape(report.fixed_sequence)
@@ -384,11 +430,18 @@ def _render_alignment_block(report: AnalysisReport) -> str:
         genetic_code=genetic_code,
     )
 
+    has_changes = report.fixed_sequence != report.original_sequence
+    if has_changes:
+        r_str, q_str, f_q_str = _project_three_way_alignment(
+            orig_aln.aligned_ref,
+            orig_aln.aligned_query,
+            fixed_aln.aligned_ref,
+            fixed_aln.aligned_query,
+        )
+    else:
+        r_str, q_str, f_q_str = orig_aln.aligned_ref, orig_aln.aligned_query, ""
+
     block_size = 60
-    r_str = orig_aln.aligned_ref
-    q_str = orig_aln.aligned_query
-    f_q_str = fixed_aln.aligned_query
-    # Pad fixed alignment preview to block length safely if lengths differ due to indels
     lines: list[str] = []
     max_len = len(r_str)
     for start in range(0, max_len, block_size):
@@ -413,13 +466,12 @@ def _render_alignment_block(report: AnalysisReport) -> str:
             f"Match: {match_slice}\n"
             f"Orig : {''.join(q_html_parts)}"
         )
-        if start < len(f_q_str) and report.fixed_sequence != report.original_sequence:
-            f_slice = f_q_str[start : min(len(f_q_str), start + block_size)]
-            f_r_slice = fixed_aln.aligned_ref[start : min(len(fixed_aln.aligned_ref), start + block_size)]
+        if has_changes:
+            f_slice = f_q_str[start:end]
             f_parts: list[str] = []
-            for frc, fqc in zip(f_r_slice, f_slice, strict=True):
+            for rc, fqc in zip(r_slice, f_slice, strict=True):
                 esc_f = html.escape(fqc)
-                f_parts.append(esc_f if frc == fqc else f'<span class="hl-fix">{esc_f}</span>')
+                f_parts.append(esc_f if rc == fqc else f'<span class="hl-fix">{esc_f}</span>')
             lines.append(f"Fixed: {''.join(f_parts)}")
         lines.append("")
 
