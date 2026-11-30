@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 from typing import Any
 
@@ -14,18 +13,10 @@ from biotool import __version__
 from biotool.api.schemas import AnalyzeRequest, ExportRequest
 from biotool.models import AnalysisReport
 from biotool.parsers import ParseError
-from biotool.pipeline import run_pipeline
+from biotool.pipeline import load_demo_cases, run_pipeline
 from biotool.reports.exporters import export_csv, export_fasta, export_json, export_vcf
 from biotool.reports.html_report import render_html_report
 from biotool.reports.svg_charts import render_lollipop_svg, render_phred_svg
-
-
-def _load_presets() -> list[dict[str, Any]]:
-    demo_path = Path(__file__).resolve().parents[3] / "examples" / "samples" / "demo_cases.json"
-    if not demo_path.exists():
-        return []
-    data = json.loads(demo_path.read_text(encoding="utf-8"))
-    return list(data.get("cases", []))
 
 
 def _serialize_with_charts(report: AnalysisReport) -> dict[str, Any]:
@@ -69,7 +60,7 @@ def create_app() -> FastAPI:
 
     @app.get("/api/presets")
     def presets() -> dict[str, list[dict[str, Any]]]:
-        return {"cases": _load_presets()}
+        return {"cases": load_demo_cases()}
 
     @app.post("/api/analyze")
     def analyze(req: AnalyzeRequest) -> dict[str, Any]:
@@ -163,8 +154,13 @@ def create_app() -> FastAPI:
             headers={"Content-Disposition": f'attachment; filename="{safe_stem}_report.json"'},
         )
 
-    static_dir = Path(__file__).resolve().parents[1] / "static"
-    if static_dir.exists() and (static_dir / "index.html").exists():
-        app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+    static_candidates = [
+        Path(__file__).resolve().parents[1] / "static",
+        Path.cwd() / "src" / "biotool" / "static",
+    ]
+    for static_dir in static_candidates:
+        if static_dir.exists() and (static_dir / "index.html").exists():
+            app.mount("/", StaticFiles(directory=str(static_dir), html=True), name="static")
+            break
 
     return app

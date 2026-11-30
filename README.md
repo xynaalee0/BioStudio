@@ -48,3 +48,15 @@ cd frontend
 npm install
 npm run build
 ```
+
+## Deploying on Render (Docker)
+
+This repository includes a multi-stage [Dockerfile](Dockerfile), [.dockerignore](.dockerignore), and Render Blueprint [render.yaml](render.yaml):
+
+1. In the Render dashboard, choose **New + -> Web Service** (or **Blueprint**) and select `xynaalee0/BioStudio`.
+2. Render automatically detects `Dockerfile` (binding to `0.0.0.0:$PORT`) and uses `/api/health` for health checks.
+3. To test the container locally with Docker:
+   ```powershell
+   docker build -t biostudio .
+   docker run -p 10000:10000 -e PORT=10000 biostudio
+   ```

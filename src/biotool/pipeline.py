@@ -2,11 +2,27 @@
 
 from __future__ import annotations
 
+import json
 from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
 
 from biotool.fixer import fix_sequence
 from biotool.models import AnalysisReport, FixMode, SequenceRecord
 from biotool.parsers import parse_input
+
+
+def load_demo_cases() -> list[dict[str, Any]]:
+    """Locate and load curated biological demo cases across repo or container layouts."""
+    candidates = [
+        Path(__file__).resolve().parents[2] / "examples" / "samples" / "demo_cases.json",
+        Path.cwd() / "examples" / "samples" / "demo_cases.json",
+    ]
+    for path in candidates:
+        if path.exists():
+            data = json.loads(path.read_text(encoding="utf-8"))
+            return list(data.get("cases", []))
+    return []
 
 
 def run_pipeline(

@@ -3,13 +3,11 @@
 from __future__ import annotations
 
 import argparse
-import json
 import sys
-from importlib import resources
 from pathlib import Path
 
 from biotool.models import AnalysisReport, FixMode
-from biotool.pipeline import run_pipeline
+from biotool.pipeline import load_demo_cases, run_pipeline
 from biotool.reports.exporters import (
     export_csv,
     export_fasta,
@@ -17,17 +15,6 @@ from biotool.reports.exporters import (
     export_vcf,
 )
 from biotool.reports.html_report import render_html_report
-
-
-def _load_demo_cases() -> list[dict[str, object]]:
-    # Check packaged resource or local repo examples path
-    repo_demo = Path(__file__).resolve().parents[2] / "examples" / "samples" / "demo_cases.json"
-    if repo_demo.exists():
-        data = json.loads(repo_demo.read_text(encoding="utf-8"))
-        return list(data["cases"])
-    ref = resources.files("biotool").joinpath("../../examples/samples/demo_cases.json")
-    data = json.loads(ref.read_text(encoding="utf-8"))
-    return list(data["cases"])
 
 
 def _parse_modes(raw: str | None) -> list[FixMode]:
@@ -235,7 +222,7 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.command == "demo":
         out_dir = Path(args.out)
-        cases = _load_demo_cases()
+        cases = load_demo_cases()
         for case in cases:
             modes = [FixMode(str(m)) for m in case["modes"]]  # type: ignore[union-attr]
             report = run_pipeline(
