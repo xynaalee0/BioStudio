@@ -36,17 +36,49 @@ from biotool.variants import build_cds_map, call_variants
 
 PREFERRED_CODONS: dict[str, dict[str, str]] = {
     "human": {
-        "A": "GCC", "R": "AGG", "N": "AAC", "D": "GAC", "C": "TGC",
-        "Q": "CAG", "E": "GAG", "G": "GGC", "H": "CAC", "I": "ATC",
-        "L": "CTG", "K": "AAG", "M": "ATG", "F": "TTC", "P": "CCC",
-        "S": "AGC", "T": "ACC", "W": "TGG", "Y": "TAC", "V": "GTG",
+        "A": "GCC",
+        "R": "AGG",
+        "N": "AAC",
+        "D": "GAC",
+        "C": "TGC",
+        "Q": "CAG",
+        "E": "GAG",
+        "G": "GGC",
+        "H": "CAC",
+        "I": "ATC",
+        "L": "CTG",
+        "K": "AAG",
+        "M": "ATG",
+        "F": "TTC",
+        "P": "CCC",
+        "S": "AGC",
+        "T": "ACC",
+        "W": "TGG",
+        "Y": "TAC",
+        "V": "GTG",
         "*": "TGA",
     },
     "ecoli": {
-        "A": "GCG", "R": "CGT", "N": "AAC", "D": "GAT", "C": "TGC",
-        "Q": "CAG", "E": "GAA", "G": "GGT", "H": "CAC", "I": "ATT",
-        "L": "CTG", "K": "AAA", "M": "ATG", "F": "TTT", "P": "CCG",
-        "S": "TCT", "T": "ACC", "W": "TGG", "Y": "TAT", "V": "GTG",
+        "A": "GCG",
+        "R": "CGT",
+        "N": "AAC",
+        "D": "GAT",
+        "C": "TGC",
+        "Q": "CAG",
+        "E": "GAA",
+        "G": "GGT",
+        "H": "CAC",
+        "I": "ATT",
+        "L": "CTG",
+        "K": "AAA",
+        "M": "ATG",
+        "F": "TTT",
+        "P": "CCG",
+        "S": "TCT",
+        "T": "ACC",
+        "W": "TGG",
+        "Y": "TAT",
+        "V": "GTG",
         "*": "TAA",
     },
 }
@@ -98,9 +130,7 @@ def fix_sequence(
     revert_severities: set[Severity] | None = None,
 ) -> FixOutcome:
     """Apply requested repair modes to a sequence and verify biological integrity afterwards."""
-    active_modes = (
-        list(modes) if modes is not None else [FixMode.QC_CLEAN, FixMode.REVERT_VARIANTS]
-    )
+    active_modes = list(modes) if modes is not None else [FixMode.QC_CLEAN, FixMode.REVERT_VARIANTS]
     ref_u = reference.upper() if reference else None
     eff_intervals = cds_intervals or record.cds_intervals or None
 
@@ -571,7 +601,7 @@ def _apply_variant_reversion(
 
         ref_allele = "".join(ref_buf) or "-"
         alt_allele = "".join(alt_buf) or "-"
-        ev_pos = start_r if ref_allele != "-" else max(1, anchor_r)
+        ev_pos = start_r if start_r is not None else max(1, anchor_r)
         key = (ev_pos, ref_allele, alt_allele)
 
         if key in target_keys:
@@ -857,9 +887,7 @@ def _build_verification(
 
     if has_reference:
         verified = (
-            post_err_n <= pre_err_n
-            and post_high == 0
-            and (orf_after is None or orf_clean_after)
+            post_err_n <= pre_err_n and post_high == 0 and (orf_after is None or orf_clean_after)
         )
     else:
         verified = post_err_n <= pre_err_n

@@ -107,8 +107,7 @@ def render_lollipop_svg(
         stroke_dash = 'stroke-dasharray="4,2"' if repaired else ""
         fill = "var(--svg-hollow,#ffffff)" if repaired else color
         tip = html.escape(
-            f"{var.id} ({var.fix_status}): {var.consequence.value} | "
-            f"{var.hgvs_c} {var.hgvs_p}"
+            f"{var.id} ({var.fix_status}): {var.consequence.value} | {var.hgvs_c} {var.hgvs_p}"
         )
         parts.append(
             f'<line x1="{vx:.1f}" y1="{base_y - 5}" x2="{vx:.1f}" y2="{top_y}" '
@@ -121,9 +120,7 @@ def render_lollipop_svg(
         if len(variants) <= 18:
             label = html.escape(var.hgvs_p if var.hgvs_p != "p.?" else var.hgvs_c)
             anchor = (
-                "start"
-                if vx < pad_l + 75
-                else ("end" if vx > width - pad_r - 75 else "middle")
+                "start" if vx < pad_l + 75 else ("end" if vx > width - pad_r - 75 else "middle")
             )
             parts.append(
                 f'<text x="{vx:.1f}" y="{top_y - 12}" text-anchor="{anchor}" '

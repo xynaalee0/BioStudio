@@ -127,9 +127,7 @@ def _extract_alignment_events(
                 VariantType.SNV
                 if len(ref_allele) == 1 and len(alt_allele) == 1
                 else (
-                    VariantType.MNV
-                    if len(ref_allele) == len(alt_allele)
-                    else VariantType.COMPLEX
+                    VariantType.MNV if len(ref_allele) == len(alt_allele) else VariantType.COMPLEX
                 )
             )
             events.append(
@@ -276,7 +274,7 @@ def _annotate_event(
         indel_len = len(alt_allele) if vtype == VariantType.INSERTION else len(ref_allele)
         if indel_len % 3 != 0:
             mutated_cds = (
-                cds_seq[:c0 + 1] + alt_allele + cds_seq[c0 + 1 :]
+                cds_seq[: c0 + 1] + alt_allele + cds_seq[c0 + 1 :]
                 if vtype == VariantType.INSERTION
                 else cds_seq[:c0] + cds_seq[c0 + indel_len :]
             )
@@ -320,9 +318,7 @@ def _annotate_event(
         )
         ref_codon = cds_seq[codon_start : codon_start + 3]
         ref_aa = (
-            translate_codon(ref_codon, genetic_code=genetic_code)
-            if len(ref_codon) == 3
-            else "X"
+            translate_codon(ref_codon, genetic_code=genetic_code) if len(ref_codon) == 3 else "X"
         )
         return VariantCall(
             id=vid,

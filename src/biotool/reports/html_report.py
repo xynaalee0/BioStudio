@@ -17,16 +17,27 @@ def render_html_report(report: AnalysisReport) -> str:
     generated = html.escape(report.generated_at)
 
     ver = report.verification
-    status_label = "VERIFIED REPAIRED" if (ver and ver.verified) else (
-        "QC PASS" if report.quality_summary.qc_status == "PASS" and not report.variants else "NEEDS REVIEW"
+    status_label = (
+        "VERIFIED REPAIRED"
+        if (ver and ver.verified)
+        else (
+            "QC PASS"
+            if report.quality_summary.qc_status == "PASS" and not report.variants
+            else "NEEDS REVIEW"
+        )
     )
     status_cls = (
         "badge-pass"
-        if (ver and ver.verified) or (report.quality_summary.qc_status == "PASS" and not report.variants)
+        if (ver and ver.verified)
+        or (report.quality_summary.qc_status == "PASS" and not report.variants)
         else "badge-warn"
     )
 
-    ref_len = len(report.reference_sequence) if report.reference_sequence else len(report.original_sequence)
+    ref_len = (
+        len(report.reference_sequence)
+        if report.reference_sequence
+        else len(report.original_sequence)
+    )
     cds_intervals = report.parameters.get("cds_intervals")
     lollipop_svg = render_lollipop_svg(
         seq_length=ref_len,
@@ -41,13 +52,18 @@ def render_html_report(report: AnalysisReport) -> str:
     if isinstance(quals, list) and quals:
         phred_svg = render_phred_svg(quals, min_phred=min_phred)
         phred_section = (
-            '<section class="card"><h2>Base Quality Profile (Phred)</h2>'
-            f"{phred_svg}</section>"
+            f'<section class="card"><h2>Base Quality Profile (Phred)</h2>{phred_svg}</section>'
         )
 
     id_before = f"{report.alignment.identity_percent}%" if report.alignment else "N/A"
-    id_after = f"{report.post_fix_alignment.identity_percent}%" if report.post_fix_alignment else "N/A"
-    pre_err = ver.pre_fix_errors if ver else len([e for e in report.errors if e.severity != Severity.INFO])
+    id_after = (
+        f"{report.post_fix_alignment.identity_percent}%" if report.post_fix_alignment else "N/A"
+    )
+    pre_err = (
+        ver.pre_fix_errors
+        if ver
+        else len([e for e in report.errors if e.severity != Severity.INFO])
+    )
     post_err = ver.post_fix_errors if ver else pre_err
     high_before = ver.pre_fix_high_severity if ver else 0
     high_after = ver.post_fix_high_severity if ver else 0
@@ -325,7 +341,9 @@ def _render_error_rows(report: AnalysisReport) -> str:
 
 def _render_fix_rows(report: AnalysisReport) -> str:
     if not report.fixes:
-        return '<tr><td colspan="6" style="color:var(--muted);">No sequence edits applied.</td></tr>'
+        return (
+            '<tr><td colspan="6" style="color:var(--muted);">No sequence edits applied.</td></tr>'
+        )
     out: list[str] = []
     for f in report.fixes:
         before = html.escape(f.before) if f.before else "&empty;"
@@ -418,9 +436,8 @@ def _render_alignment_block(report: AnalysisReport) -> str:
         return f'<pre class="aln">Fixed sequence ({len(report.fixed_sequence)} bp):\n{seq}</pre>'
 
     orig_aln: AlignmentResult = report.alignment
-    fixed_aln: AlignmentResult = (
-        report.post_fix_alignment
-        or align_sequences(report.reference_sequence, report.fixed_sequence)
+    fixed_aln: AlignmentResult = report.post_fix_alignment or align_sequences(
+        report.reference_sequence, report.fixed_sequence
     )
     cds_start = int(report.parameters.get("cds_start", 1))
     genetic_code = int(report.parameters.get("genetic_code", 1))

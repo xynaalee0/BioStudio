@@ -66,9 +66,7 @@ def _print_summary(report: AnalysisReport) -> None:
     )
     if report.alignment:
         after_id = (
-            f"{report.post_fix_alignment.identity_percent}%"
-            if report.post_fix_alignment
-            else "N/A"
+            f"{report.post_fix_alignment.identity_percent}%" if report.post_fix_alignment else "N/A"
         )
         print(f"  Reference Identity: {report.alignment.identity_percent}% -> {after_id}")
     if ver:
@@ -224,12 +222,12 @@ def main(argv: list[str] | None = None) -> int:
         out_dir = Path(args.out)
         cases = load_demo_cases()
         for case in cases:
-            modes = [FixMode(str(m)) for m in case["modes"]]  # type: ignore[union-attr]
+            modes = [FixMode(str(m)) for m in case["modes"]]
             report = run_pipeline(
                 sample_text=str(case["sample"]),
                 reference_text=str(case["reference"]),
                 modes=modes,
-                cds_start=int(case.get("cds_start", 1)),  # type: ignore[arg-type]
+                cds_start=int(case.get("cds_start", 1)),
                 sample_id=str(case["id"]),
                 reference_id=str(case.get("reference_id", "REF")),
             )

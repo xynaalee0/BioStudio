@@ -91,7 +91,7 @@ def test_parse_genbank_extracts_cds_intervals_and_sequence() -> None:
         "DEFINITION  Test synthetic construct.\n"
         "FEATURES             Location/Qualifiers\n"
         "     CDS             join(4..12,16..21)\n"
-        "                     /gene=\"TEST1\"\n"
+        '                     /gene="TEST1"\n'
         "ORIGIN\n"
         "        1 aaaatggctg ctaggttcag atga\n"
         "//\n"

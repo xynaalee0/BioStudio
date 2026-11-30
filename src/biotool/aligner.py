@@ -10,7 +10,7 @@ _MATCH_SCORE = 2
 _MISMATCH_SCORE = -4
 _GAP_OPEN = -5
 _GAP_EXTEND = -1
-_NEG_INF = -10**9
+_NEG_INF = -(10**9)
 
 # State codes for traceback: 0=M, 1=Ix (deletion in query), 2=Iy (insertion in query)
 _STATE_M = 0
