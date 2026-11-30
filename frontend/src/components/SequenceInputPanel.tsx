@@ -25,11 +25,17 @@ interface SequenceInputPanelProps {
 }
 
 const MODE_LABELS: { id: FixMode; label: string }[] = [
-  { id: "qc_clean", label: "QC Clean (trim adapters, low-Q tails, U->T, impute N)" },
+  { id: "qc_clean", label: "QC Clean (adapters, low-Q tails, U->T, impute N)" },
   { id: "revert_variants", label: "Revert Deleterious Variants to Reference" },
-  { id: "codon_repair", label: "Synonymous Codon Optimization / Restriction Fix" },
-  { id: "crispr_design", label: "Design SpCas9 sgRNA & HDR Repair Templates" },
+  { id: "codon_repair", label: "Synonymous Codon Optimization" },
+  { id: "crispr_design", label: "Design SpCas9 sgRNA & HDR Templates" },
 ];
+
+const PRESET_SUBTITLES: Record<string, string> = {
+  tp53_hotspot_and_qc: "QC + Nonsense",
+  hbb_sickle_cell_snv: "FASTQ + SNV",
+  cftr_frameshift_indel: "Frameshift Indel",
+};
 
 export function SequenceInputPanel({
   presets,
@@ -75,23 +81,24 @@ export function SequenceInputPanel({
 
   return (
     <section className="card" aria-labelledby="input-heading">
-      <h2 id="input-heading">Sequence Inputs &amp; Repair Options</h2>
+      <h2 id="input-heading">Sequence Inputs &amp; Repair</h2>
 
       {presets.length > 0 && (
         <div className="form-group">
           <span className="hint" id="preset-hint">
-            Quick Biological Demos:
+            Try a curated clinical gene demo:
           </span>
-          <div className="preset-bar" role="group" aria-labelledby="preset-hint">
+          <div className="preset-grid" role="group" aria-labelledby="preset-hint">
             {presets.map((p) => (
               <button
                 key={p.id}
                 type="button"
-                className="preset-chip"
+                className="preset-card"
                 aria-pressed={activePresetId === p.id}
                 onClick={() => onSelectPreset(p)}
               >
-                {p.id.split("_")[0].toUpperCase()}
+                <span className="preset-title">{p.id.split("_")[0].toUpperCase()}</span>
+                <span className="preset-sub">{PRESET_SUBTITLES[p.id] || "Demo"}</span>
               </button>
             ))}
           </div>
@@ -112,7 +119,7 @@ export function SequenceInputPanel({
         <div className="form-group">
           <label htmlFor="sample-seq">Sample DNA Sequence</label>
           <span id="sample-help" className="hint">
-            Paste Raw DNA, FASTA, FASTQ, or GenBank content.
+            Raw DNA, FASTA, FASTQ, or GenBank sequence.
           </span>
           <textarea
             id="sample-seq"
@@ -152,54 +159,57 @@ export function SequenceInputPanel({
           />
         </div>
 
-        <div className="inline-grid">
-          <div className="form-group">
-            <label htmlFor="cds-start">CDS Start (1-based)</label>
-            <input
-              id="cds-start"
-              type="number"
-              min={1}
-              value={cdsStart}
-              onChange={(e) => onCdsStartChange(Math.max(1, Number(e.target.value) || 1))}
-            />
+        <details className="advanced-drawer">
+          <summary>Advanced Parameters (Frame, Phred, Host)</summary>
+          <div className="inline-grid">
+            <div className="form-group">
+              <label htmlFor="cds-start">CDS Start (1-based)</label>
+              <input
+                id="cds-start"
+                type="number"
+                min={1}
+                value={cdsStart}
+                onChange={(e) => onCdsStartChange(Math.max(1, Number(e.target.value) || 1))}
+              />
+            </div>
+            <div className="form-group">
+              <label htmlFor="min-phred">Min Phred Quality</label>
+              <input
+                id="min-phred"
+                type="number"
+                min={0}
+                max={60}
+                value={minPhred}
+                onChange={(e) => onMinPhredChange(Math.max(0, Number(e.target.value) || 0))}
+              />
+            </div>
           </div>
-          <div className="form-group">
-            <label htmlFor="min-phred">Min Phred Quality</label>
-            <input
-              id="min-phred"
-              type="number"
-              min={0}
-              max={60}
-              value={minPhred}
-              onChange={(e) => onMinPhredChange(Math.max(0, Number(e.target.value) || 0))}
-            />
-          </div>
-        </div>
 
-        <div className="inline-grid">
-          <div className="form-group">
-            <label htmlFor="genetic-code">Genetic Code</label>
-            <select
-              id="genetic-code"
-              value={geneticCode}
-              onChange={(e) => onGeneticCodeChange(Number(e.target.value))}
-            >
-              <option value={1}>Standard (NCBI 1)</option>
-              <option value={2}>Vertebrate Mito (NCBI 2)</option>
-            </select>
+          <div className="inline-grid">
+            <div className="form-group" style={{ marginBlockEnd: 0 }}>
+              <label htmlFor="genetic-code">Genetic Code</label>
+              <select
+                id="genetic-code"
+                value={geneticCode}
+                onChange={(e) => onGeneticCodeChange(Number(e.target.value))}
+              >
+                <option value={1}>Standard (NCBI 1)</option>
+                <option value={2}>Vertebrate Mito (NCBI 2)</option>
+              </select>
+            </div>
+            <div className="form-group" style={{ marginBlockEnd: 0 }}>
+              <label htmlFor="host-org">Codon Host</label>
+              <select
+                id="host-org"
+                value={host}
+                onChange={(e) => onHostChange(e.target.value)}
+              >
+                <option value="human">Human</option>
+                <option value="ecoli">E. coli</option>
+              </select>
+            </div>
           </div>
-          <div className="form-group">
-            <label htmlFor="host-org">Codon Host</label>
-            <select
-              id="host-org"
-              value={host}
-              onChange={(e) => onHostChange(e.target.value)}
-            >
-              <option value="human">Human</option>
-              <option value="ecoli">E. coli</option>
-            </select>
-          </div>
-        </div>
+        </details>
 
         <fieldset className="mode-group">
           <legend>Repair &amp; Design Pipeline</legend>

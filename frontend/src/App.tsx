@@ -6,12 +6,39 @@ import { VariantTable } from "./components/VariantTable";
 import type { AnalysisResponse, FixMode, PresetCase } from "./types";
 
 type TabId = "variants" | "alignment" | "audit";
+type SchemeSetting = "light" | "dark" | "system";
+
+const STORAGE_KEY = "biostudio-color-scheme";
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: "variants", label: "Variants & QC Errors" },
-  { id: "alignment", label: "Visual Alignment & Charts" },
+  { id: "variants", label: "Variants & Errors" },
+  { id: "alignment", label: "Sequence Alignment & Quality" },
   { id: "audit", label: "Fix Audit & Reports" },
 ];
+
+function readStoredScheme(): SchemeSetting {
+  try {
+    const val = localStorage.getItem(STORAGE_KEY);
+    if (val === "light" || val === "dark") return val;
+  } catch {
+    // Ignore storage access restrictions
+  }
+  return "system";
+}
+
+function getSystemDark(): boolean {
+  return (
+    typeof window !== "undefined" &&
+    window.matchMedia("(prefers-color-scheme: dark)").matches
+  );
+}
+
+function syncMetaColorScheme(setting: SchemeSetting) {
+  const meta = document.querySelector('meta[name="color-scheme"]');
+  if (meta) {
+    meta.setAttribute("content", setting === "system" ? "light dark" : setting);
+  }
+}
 
 export function App() {
   const [presets, setPresets] = useState<PresetCase[]>([]);
@@ -37,7 +64,50 @@ export function App() {
   const [exporting, setExporting] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string>("");
   const [activeTab, setActiveTab] = useState<TabId>("variants");
+  const [schemeSetting, setSchemeSetting] = useState<SchemeSetting>(readStoredScheme);
+  const [systemDark, setSystemDark] = useState<boolean>(getSystemDark);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+
+  const isDark =
+    schemeSetting === "dark" || (schemeSetting === "system" && systemDark);
+
+  useEffect(() => {
+    syncMetaColorScheme(schemeSetting);
+  }, [schemeSetting]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(prefers-color-scheme: dark)");
+    const onSystemChange = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    const onStorage = (e: StorageEvent) => {
+      if (e.key === STORAGE_KEY) {
+        setSchemeSetting(readStoredScheme());
+      }
+    };
+    mq.addEventListener("change", onSystemChange);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      mq.removeEventListener("change", onSystemChange);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, []);
+
+  const handleToggleColorScheme = () => {
+    const target: "light" | "dark" = isDark ? "light" : "dark";
+    const sys = getSystemDark();
+    const matchesSystem = (target === "dark") === sys;
+    const nextSetting: SchemeSetting = matchesSystem ? "system" : target;
+
+    try {
+      if (matchesSystem) {
+        localStorage.removeItem(STORAGE_KEY);
+      } else {
+        localStorage.setItem(STORAGE_KEY, target);
+      }
+    } catch {
+      // Theme still applies in DOM even if persistence is blocked
+    }
+    setSchemeSetting(nextSetting);
+  };
 
   const executeEndpoint = async (
     endpoint: "/api/analyze" | "/api/fix",
@@ -197,19 +267,62 @@ export function App() {
 
       <header className="app-header">
         <div className="header-inner">
-          <div>
-            <h1>BioTool — DNA Sequence Analysis &amp; Variant Repair Studio</h1>
-            <p className="subtitle">
-              Error detection, reference alignment, auditable variant repair &amp; mutation reporting
-            </p>
+          <div className="brand-lockup">
+            <div className="brand-mark" aria-hidden="true">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M7 4c4 3 6 13 10 16M17 4c-4 3-6 13-10 16M7 9h10M7 15h10"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+            <div>
+              <h1>BioStudio</h1>
+              <p className="subtitle">
+                DNA Sequence QC, Variant Repair &amp; Mutation Reporting
+              </p>
+            </div>
           </div>
-          {result?.verification && (
-            <span
-              className={`badge ${result.verification.verified ? "badge-ok" : "sev-MODERATE"}`}
+
+          <div className="header-actions">
+            {result?.verification && (
+              <span
+                className={`badge ${result.verification.verified ? "badge-ok" : "sev-MODERATE"}`}
+              >
+                {result.verification.verified ? "Verified Repaired" : "Needs Review"}
+              </span>
+            )}
+            <button
+              type="button"
+              className="theme-toggle"
+              onClick={handleToggleColorScheme}
             >
-              {result.verification.verified ? "VERIFIED REPAIRED" : "NEEDS REVIEW"}
-            </span>
-          )}
+              {isDark ? (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <circle cx="12" cy="12" r="4" stroke="currentColor" strokeWidth="2" />
+                  <path
+                    d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              ) : (
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                  <path
+                    d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+              )}
+              <span>{isDark ? "Light mode" : "Dark mode"}</span>
+            </button>
+          </div>
         </div>
       </header>
 
@@ -261,28 +374,61 @@ export function App() {
                   <div className="kpi-value">
                     {result.original_sequence.length} &rarr; {result.fixed_sequence.length} bp
                   </div>
-                </div>
-                <div className="kpi-card">
-                  <div className="kpi-label">GC Content</div>
-                  <div className="kpi-value">{result.quality_summary.gc_percent}%</div>
+                  <div className="kpi-sub">Sample: {result.sample_id}</div>
                 </div>
                 <div className="kpi-card">
                   <div className="kpi-label">Ref Identity</div>
                   <div className="kpi-value">
-                    {result.alignment ? `${result.alignment.identity_percent}%` : "N/A"} &rarr;{" "}
                     {result.post_fix_alignment
                       ? `${result.post_fix_alignment.identity_percent}%`
                       : "N/A"}
                   </div>
+                  <div className="kpi-sub">
+                    Before fix:{" "}
+                    {result.alignment ? `${result.alignment.identity_percent}%` : "N/A"}
+                  </div>
                 </div>
                 <div className="kpi-card">
-                  <div className="kpi-label">Errors / Variants</div>
+                  <div className="kpi-label">GC Content</div>
+                  <div className="kpi-value">{result.quality_summary.gc_percent}%</div>
+                  <div className="kpi-sub">QC Status: {result.quality_summary.qc_status}</div>
+                </div>
+                <div className="kpi-card">
+                  <div className="kpi-label">Issues Resolved</div>
                   <div className="kpi-value">
-                    {result.verification?.pre_fix_errors ?? result.errors.length} err /{" "}
+                    {result.verification?.pre_fix_errors ?? result.errors.length} err &middot;{" "}
                     {result.variants.length} var
+                  </div>
+                  <div className="kpi-sub">
+                    Remaining high-impact: {result.verification?.post_fix_high_severity ?? 0}
                   </div>
                 </div>
               </div>
+
+              {result.lollipop_svg && (
+                <figure className="browser-frame" style={{ marginInline: 0, marginTop: 0 }}>
+                  <div className="browser-chrome">
+                    <span className="chrome-dots" aria-hidden="true">
+                      <span className="chrome-dot" />
+                      <span className="chrome-dot" />
+                      <span className="chrome-dot" />
+                    </span>
+                    <span className="chrome-title">
+                      Genomic / Transcript Mutation &amp; Error Map
+                    </span>
+                    <span className="hint">Hollow = reverted · Diamond = QC</span>
+                  </div>
+                  <div className="browser-body">
+                    <div
+                      className="svg-box"
+                      dangerouslySetInnerHTML={{ __html: result.lollipop_svg }}
+                    />
+                  </div>
+                  <figcaption className="visually-hidden">
+                    Lollipop plot showing mutation and error positions along the sequence.
+                  </figcaption>
+                </figure>
+              )}
 
               <div role="tablist" aria-label="Analysis views" className="tablist">
                 {TABS.map((t, idx) => (

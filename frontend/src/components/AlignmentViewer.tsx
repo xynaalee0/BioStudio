@@ -21,6 +21,50 @@ function legacyCopy(text: string): boolean {
   }
 }
 
+function projectThreeWayAlignment(
+  preRef: string,
+  preQ: string,
+  postRef: string,
+  postQ: string
+): { ref: string; orig: string; fixed: string } {
+  const outRef: string[] = [];
+  const outOrig: string[] = [];
+  const outFixed: string[] = [];
+  let iPre = 0;
+  let iPost = 0;
+
+  while (iPre < preRef.length || iPost < postRef.length) {
+    if (iPost < postRef.length && postRef[iPost] === "-") {
+      outRef.push("-");
+      outOrig.push("-");
+      outFixed.push(postQ[iPost]);
+      iPost += 1;
+    } else if (iPre < preRef.length && preRef[iPre] === "-") {
+      outRef.push("-");
+      outOrig.push(preQ[iPre]);
+      outFixed.push("-");
+      iPre += 1;
+    } else if (iPre < preRef.length && iPost < postRef.length) {
+      outRef.push(preRef[iPre]);
+      outOrig.push(preQ[iPre]);
+      outFixed.push(postQ[iPost]);
+      iPre += 1;
+      iPost += 1;
+    } else if (iPre < preRef.length) {
+      outRef.push(preRef[iPre]);
+      outOrig.push(preQ[iPre]);
+      outFixed.push("-");
+      iPre += 1;
+    } else {
+      outRef.push(postRef[iPost]);
+      outOrig.push("-");
+      outFixed.push(postQ[iPost]);
+      iPost += 1;
+    }
+  }
+  return { ref: outRef.join(""), orig: outOrig.join(""), fixed: outFixed.join("") };
+}
+
 export function AlignmentViewer({ data }: AlignmentViewerProps) {
   const [copyMsg, setCopyMsg] = useState<string>("");
   const lastMsgRef = useRef<string>("");
@@ -50,47 +94,44 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
     timerRef.current = window.setTimeout(() => setCopyMsg(""), 2000);
   };
 
-  const blocks: { start: number; ref: string; orig: string; fixed?: string; fixedRef?: string }[] = [];
+  const blocks: { start: number; ref: string; orig: string; fixed?: string }[] = [];
   const blockSize = 60;
   if (data.alignment) {
-    const r = data.alignment.aligned_ref;
-    const q = data.alignment.aligned_query;
-    const fq = data.post_fix_alignment?.aligned_query;
-    const fr = data.post_fix_alignment?.aligned_ref;
-    for (let s = 0; s < r.length; s += blockSize) {
+    const hasChanges = data.fixed_sequence !== data.original_sequence;
+    const projected =
+      hasChanges && data.post_fix_alignment
+        ? projectThreeWayAlignment(
+            data.alignment.aligned_ref,
+            data.alignment.aligned_query,
+            data.post_fix_alignment.aligned_ref,
+            data.post_fix_alignment.aligned_query
+          )
+        : {
+            ref: data.alignment.aligned_ref,
+            orig: data.alignment.aligned_query,
+            fixed: undefined,
+          };
+
+    for (let s = 0; s < projected.ref.length; s += blockSize) {
       blocks.push({
         start: s,
-        ref: r.slice(s, s + blockSize),
-        orig: q.slice(s, s + blockSize),
-        fixed: fq ? fq.slice(s, s + blockSize) : undefined,
-        fixedRef: fr ? fr.slice(s, s + blockSize) : undefined,
+        ref: projected.ref.slice(s, s + blockSize),
+        orig: projected.orig.slice(s, s + blockSize),
+        fixed: projected.fixed ? projected.fixed.slice(s, s + blockSize) : undefined,
       });
     }
   }
 
   return (
     <div>
-      {data.lollipop_svg && (
-        <figure style={{ margin: "0 0 1rem" }}>
-          <div
-            className="svg-box"
-            dangerouslySetInnerHTML={{ __html: data.lollipop_svg }}
-          />
-          <figcaption className="hint" style={{ marginBlockStart: "0.35rem" }}>
-            Genomic/transcript position map showing detected variants (filled = unfixed, hollow =
-            reverted) and QC errors (diamonds).
-          </figcaption>
-        </figure>
-      )}
-
       {data.phred_svg && (
-        <figure style={{ margin: "0 0 1rem" }}>
+        <figure style={{ margin: "0 0 1.15rem" }}>
           <div
             className="svg-box"
             dangerouslySetInnerHTML={{ __html: data.phred_svg }}
           />
-          <figcaption className="hint" style={{ marginBlockStart: "0.35rem" }}>
-            Phred base-call quality profile across read positions relative to threshold.
+          <figcaption className="hint" style={{ marginBlockStart: "0.4rem" }}>
+            Phred base-call quality profile across read positions relative to Q threshold.
           </figcaption>
         </figure>
       )}
@@ -98,11 +139,7 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
       <div className="copy-bar">
         <h3 style={{ margin: 0 }}>Repaired DNA Sequence ({data.fixed_sequence.length} bp)</h3>
         <span className="copy-wrap">
-          <button
-            type="button"
-            className="btn"
-            onClick={handleCopyFixed}
-          >
+          <button type="button" className="btn" onClick={handleCopyFixed}>
             Copy Fixed DNA
           </button>
           <span className="copy-status" role="status">
@@ -110,7 +147,7 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
           </span>
         </span>
       </div>
-      <pre className="seq-box seq-wrap" tabIndex={0} style={{ marginBlockEnd: "1rem" }}>
+      <pre className="seq-box seq-wrap" tabIndex={0} style={{ marginBlockEnd: "1.1rem" }}>
         {data.fixed_sequence}
       </pre>
 
@@ -145,11 +182,11 @@ export function AlignmentViewer({ data }: AlignmentViewerProps) {
                       )
                     )}
                   </div>
-                  {blk.fixed && blk.fixedRef && (
+                  {blk.fixed && (
                     <div>
                       {"Fixed: "}
                       {Array.from(blk.fixed).map((fqc, idx) =>
-                        fqc === blk.fixedRef?.[idx] ? (
+                        fqc === blk.ref[idx] ? (
                           <span key={idx}>{fqc}</span>
                         ) : (
                           <span key={idx} className="base-fix">
