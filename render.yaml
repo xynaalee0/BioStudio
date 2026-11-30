@@ -2,9 +2,14 @@ services:
   - type: web
     name: biostudio
     runtime: docker
+    branch: main
     plan: free
     dockerfilePath: ./Dockerfile
+    dockerContext: .
+    autoDeployTrigger: commit
     healthCheckPath: /api/health
     envVars:
+      - key: PORT
+        value: "10000"
       - key: PYTHONUNBUFFERED
         value: "1"
